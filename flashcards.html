@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT0081 Flashcard Quiz</title>
+<style>
+  :root {
+    --bg: #0d1420;
+    --panel: #151f2e;
+    --panel-2: #1c2940;
+    --border: #2a3a55;
+    --text: #e6edf7;
+    --muted: #93a3bb;
+    --accent: #3fd0a4;
+    --accent-ink: #062a20;
+    --good: #3fd0a4;
+    --good-bg: rgba(63, 208, 164, .14);
+    --bad: #ff6b7a;
+    --bad-bg: rgba(255, 107, 122, .14);
+    --chip: #22324d;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f3f6fb;
+      --panel: #ffffff;
+      --panel-2: #eef3fa;
+      --border: #d4deec;
+      --text: #14213a;
+      --muted: #5a6b85;
+      --accent: #0f8f6c;
+      --accent-ink: #ffffff;
+      --good: #0f8f6c;
+      --good-bg: rgba(15, 143, 108, .10);
+      --bad: #d1344a;
+      --bad-bg: rgba(209, 52, 74, .09);
+      --chip: #e4ebf6;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { margin-bottom: 20px; }
+  .course { color: var(--accent); font-weight: 600; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { margin: 4px 0 0; font-size: 26px; line-height: 1.2; }
+  .sub { color: var(--muted); margin: 6px 0 0; font-size: 15px; }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+  .label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 18px 0 8px; }
+  .label:first-child { margin-top: 0; }
+
+  .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .mode {
+    text-align: left; background: var(--panel-2); border: 2px solid transparent; border-radius: 12px;
+    padding: 12px 14px; color: var(--text); cursor: pointer; font: inherit;
+  }
+  .mode b { display: block; font-size: 15px; }
+  .mode span { color: var(--muted); font-size: 13px; }
+  .mode[aria-pressed="true"] { border-color: var(--accent); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: var(--chip); color: var(--text); border: 1px solid transparent; border-radius: 999px;
+    padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .chip[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+  .chip.small { font-size: 13px; padding: 4px 10px; background: transparent; border-color: var(--border); }
+
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 12px;
+    padding: 12px 20px; font: inherit; font-weight: 700; cursor: pointer;
+  }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); font-weight: 600; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .start-row { margin-top: 22px; justify-content: space-between; }
+  .hint { color: var(--muted); font-size: 13px; }
+
+  /* quiz */
+  .hud { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
+  .hud b { color: var(--text); }
+  .bar { height: 6px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin-bottom: 16px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
+  .card { animation: pop .25s ease; }
+  @keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--good-bg); border-radius: 6px; padding: 2px 8px; }
+  .kicker { color: var(--muted); font-size: 14px; margin: 12px 0 4px; }
+  .prompt { font-size: 21px; font-weight: 650; line-height: 1.35; margin: 0 0 18px; }
+
+  .opts { display: grid; gap: 10px; }
+  .opt {
+    display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%;
+    background: var(--panel-2); color: var(--text); border: 2px solid transparent; border-radius: 12px;
+    padding: 12px 14px; font: inherit; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--border); }
+  .opt .key {
+    flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+    background: var(--chip); font-weight: 700; font-size: 13px;
+  }
+  .opt:disabled { cursor: default; }
+  .opt.correct { border-color: var(--good); background: var(--good-bg); }
+  .opt.correct .key { background: var(--good); color: var(--accent-ink); }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .opt.wrong .key { background: var(--bad); color: #fff; }
+  .opt.dim { opacity: .5; }
+
+  .feedback { margin-top: 16px; padding: 14px 16px; border-radius: 12px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-bg); }
+  .feedback.bad { background: var(--bad-bg); }
+  .feedback strong { display: block; margin-bottom: 4px; }
+  .feedback.good strong { color: var(--good); }
+  .feedback.bad strong { color: var(--bad); }
+  .feedback p { margin: 0; font-size: 15px; }
+  .next-row { margin-top: 16px; justify-content: space-between; }
+
+  /* results */
+  .big { font-size: 48px; font-weight: 800; line-height: 1; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
+  .stat { background: var(--panel-2); border-radius: 12px; padding: 12px; text-align: center; }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { font-size: 13px; color: var(--muted); }
+  .missed { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .missed li { background: var(--panel-2); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .missed li b { color: var(--good); }
+  .hidden { display: none !important; }
+
+  @media (max-width: 520px) {
+    .modes { grid-template-columns: 1fr; }
+    .prompt { font-size: 18px; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="course">IT0081 · Introduction to Cybersecurity</div>
+    <h1>Final Exam Flashcard Quiz</h1>
+    <p class="sub">Multiple-choice review built from your final examination reviewer.</p>
+  </header>
+
+  <!-- START SCREEN -->
+  <section id="start" class="panel">
+    <div class="label">Mode</div>
+    <div class="modes" id="modes"></div>
+
+    <div class="label">Topics</div>
+    <div class="row" style="margin-bottom:8px">
+      <button class="chip small" id="allTopics">Select all</button>
+      <button class="chip small" id="noTopics">Clear</button>
+    </div>
+    <div class="chips" id="topics"></div>
+
+    <div class="label">Number of cards</div>
+    <div class="chips" id="lengths"></div>
+
+    <div class="row start-row">
+      <span class="hint" id="poolInfo"></span>
+      <button class="btn" id="startBtn">Start review</button>
+    </div>
+    <p class="hint" style="margin:14px 0 0">Tip: press <b>1–4</b> (or A–D) to answer and <b>Enter</b> for the next card. <span id="best"></span></p>
+  </section>
+
+  <!-- QUIZ SCREEN -->
+  <section id="quiz" class="hidden">
+    <div class="hud">
+      <span>Card <b id="qNum">1</b> / <b id="qTotal">10</b></span>
+      <span>Score <b id="score">0</b> · Streak <b id="streak">0</b> 🔥</span>
+    </div>
+    <div class="bar"><i id="progress"></i></div>
+    <div class="panel card" id="card">
+      <span class="tag" id="qTag"></span>
+      <div class="kicker" id="qKicker"></div>
+      <p class="prompt" id="qPrompt"></p>
+      <div class="opts" id="opts"></div>
+      <div class="feedback" id="feedback"><strong id="fbTitle"></strong><p id="fbText"></p></div>
+    </div>
+    <div class="row next-row">
+      <button class="btn ghost" id="quitBtn">End session</button>
+      <button class="btn" id="nextBtn" disabled>Next →</button>
+    </div>
+  </section>
+
+  <!-- RESULTS SCREEN -->
+  <section id="results" class="panel hidden">
+    <div class="label">Session complete</div>
+    <div class="big" id="rPct">0%</div>
+    <p class="sub" id="rMsg"></p>
+    <div class="stats">
+      <div class="stat"><b id="rCorrect">0</b><span>Correct</span></div>
+      <div class="stat"><b id="rWrong">0</b><span>Missed</span></div>
+      <div class="stat"><b id="rStreak">0</b><span>Best streak</span></div>
+    </div>
+    <div id="missedWrap">
+      <div class="label">Review what you missed</div>
+      <ul class="missed" id="missedList"></ul>
+    </div>
+    <div class="row" style="margin-top:20px">
+      <button class="btn" id="retryMissed">Retry missed cards</button>
+      <button class="btn ghost" id="again">New session</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const SECTIONS = [
+  "Foundations",
+  "Threats & Malware",
+  "Networks",
+  "Identity & Access",
+  "Cryptography",
+  "Security Operations",
+  "Risk & Governance",
+  "Resilience & Recovery",
+  "Careers & Ethics"
+];
+
+// Flashcards: s = section, t = term, d = definition (does not reveal the term), n = extra note, g = distractor group
+const CARDS = [
+  // 1. Foundations
+  {s:0, t:"Cybersecurity", d:"Protecting systems, networks, devices, and data from unauthorized access, disruption, or damage."},
+  {s:0, t:"Confidentiality", g:"cia", d:"Only authorized people can see information.", n:"Example: encrypting student records."},
+  {s:0, t:"Integrity", g:"cia", d:"Information remains accurate and is not changed without permission.", n:"Example: hashes help detect file modification."},
+  {s:0, t:"Availability", g:"cia", d:"Systems and data remain accessible when needed.", n:"Example: backups, redundant servers, and UPS devices."},
+  {s:0, t:"Threat", g:"tvr", d:"Something that can cause harm.", n:"Threat = danger; vulnerability = weakness."},
+  {s:0, t:"Vulnerability", g:"tvr", d:"A weakness that could be exploited.", n:"Threat = danger; vulnerability = weakness."},
+  {s:0, t:"Risk", g:"tvr", d:"The chance and impact of a threat exploiting a weakness."},
+  {s:0, t:"Attack surface", d:"All possible points an attacker could try to exploit, such as open ports, apps, accounts, and exposed services."},
+  {s:0, t:"Defense in depth", d:"Using multiple layered safeguards so failure of one control does not expose everything."},
+
+  // 2. Threat actors, malware, social engineering
+  {s:1, t:"Cybercriminal", g:"actor", d:"Threat actor primarily seeking profit."},
+  {s:1, t:"Insider", g:"actor", d:"Threat actor who may misuse access they already legitimately have."},
+  {s:1, t:"Hacktivist", g:"actor", d:"Threat actor who attacks to pursue a political or social cause."},
+  {s:1, t:"Nation-state actor", g:"actor", d:"Threat actor that may pursue strategic objectives on behalf of a government."},
+  {s:1, t:"Virus", g:"mal", d:"Malware that attaches itself to files."},
+  {s:1, t:"Worm", g:"mal", d:"Malware that spreads independently (self-propagates) across networks."},
+  {s:1, t:"Trojan", g:"mal", d:"Malware that disguises itself as something legitimate."},
+  {s:1, t:"Ransomware", g:"mal", d:"Malware that encrypts or steals data to extort the victim."},
+  {s:1, t:"Spyware", g:"mal", d:"Malware that secretly collects information."},
+  {s:1, t:"Phishing", g:"se", d:"Deceptive messages that trick users into revealing information or opening malicious links."},
+  {s:1, t:"Spear phishing", g:"se", d:"A deceptive message that targets a specific person or group."},
+  {s:1, t:"Social engineering", g:"se", d:"Manipulating people rather than directly breaking technical defenses.", n:"Defense: verify unusual requests through an independent channel."},
+  {s:1, t:"Brute force", g:"pw", d:"Password attack that guesses many combinations."},
+  {s:1, t:"Credential stuffing", g:"pw", d:"Password attack that tries passwords leaked from other sites."},
+  {s:1, t:"DoS", g:"pw", d:"Attack that overwhelms a service from a single source so it becomes unavailable.", n:"DoS = Denial of Service."},
+  {s:1, t:"DDoS", g:"pw", d:"Attack that overwhelms a service using many sources at once.", n:"DDoS = Distributed Denial of Service."},
+  {s:1, t:"Indicators of compromise (IoC)", d:"Observable clues such as suspicious logins, malicious file hashes, or unexpected network connections."},
+
+  // 3. Networks
+  {s:2, t:"IP address", d:"Logical address used to identify a device on an IP network."},
+  {s:2, t:"IPv4", g:"ipv", d:"IP version that uses 32-bit addresses."},
+  {s:2, t:"IPv6", g:"ipv", d:"IP version that uses 128-bit addresses."},
+  {s:2, t:"MAC address", d:"Link-layer identifier commonly associated with a network interface."},
+  {s:2, t:"Switch", g:"dev", d:"Forwards traffic within a LAN using MAC addresses."},
+  {s:2, t:"Router", g:"dev", d:"Forwards traffic between IP networks."},
+  {s:2, t:"DNS", g:"svc", d:"Resolves domain names to IP addresses."},
+  {s:2, t:"DHCP", g:"svc", d:"Automatically assigns network configuration (such as IP addresses) to devices."},
+  {s:2, t:"TCP", g:"proto", d:"Connection-oriented, reliable transport protocol."},
+  {s:2, t:"UDP", g:"proto", d:"Transport protocol with less overhead and no built-in delivery guarantee."},
+  {s:2, t:"HTTP", g:"port", d:"Commonly uses port 80."},
+  {s:2, t:"HTTPS", g:"port", d:"Commonly uses port 443."},
+  {s:2, t:"DNS (port)", g:"port", d:"Commonly uses port 53."},
+  {s:2, t:"SSH (port)", g:"port", d:"Commonly uses port 22."},
+  {s:2, t:"FTP", g:"port", d:"Commonly uses port 21."},
+  {s:2, t:"SMTP", g:"port", d:"Commonly uses port 25."},
+  {s:2, t:"DHCP (port)", g:"port", d:"Commonly uses UDP ports 67/68."},
+  {s:2, t:"Firewall", g:"sec", d:"Filters network traffic according to policy."},
+  {s:2, t:"DMZ", g:"sec", d:"Network zone that isolates public-facing services from internal networks."},
+  {s:2, t:"VPN", g:"sec", d:"Protects traffic inside an encrypted network tunnel."},
+  {s:2, t:"TLS", g:"sec", d:"Secures many application connections (e.g., HTTPS)."},
+  {s:2, t:"SSH", g:"sec", d:"Provides encrypted remote administration / command-line access."},
+  {s:2, t:"ping", g:"tool", d:"Troubleshooting tool used to test connectivity to a host."},
+  {s:2, t:"traceroute", g:"tool", d:"Troubleshooting tool used to see the path traffic takes to a host."},
+
+  // 4. Identity & access
+  {s:3, t:"Authentication", g:"aaa", d:"Proves identity — \"Who are you?\""},
+  {s:3, t:"Authorization", g:"aaa", d:"Defines permissions — \"What can you do?\""},
+  {s:3, t:"Accounting", g:"aaa", d:"Records the actions users take."},
+  {s:3, t:"MFA", d:"Uses multiple distinct factor types, such as a password plus an authenticator app.", n:"MFA = Multi-Factor Authentication."},
+  {s:3, t:"Least privilege", d:"Grant only the access needed for a task, for only as long as necessary."},
+  {s:3, t:"RBAC", d:"Assigns permissions according to job roles.", n:"RBAC = Role-Based Access Control."},
+  {s:3, t:"Patching and hardening", d:"Apply security updates, remove unused services, change default credentials, and use secure configurations."},
+  {s:3, t:"Segmentation", d:"Separates systems into zones to reduce lateral movement and contain incidents."},
+  {s:3, t:"Backups", d:"Protected, tested copies of data; an offline or immutable copy helps against ransomware."},
+
+  // 5. Cryptography
+  {s:4, t:"Encryption", d:"Transforms plaintext into ciphertext using a key to protect confidentiality."},
+  {s:4, t:"Symmetric encryption", g:"enc", d:"The same secret key encrypts and decrypts data; efficient for large amounts of data."},
+  {s:4, t:"Asymmetric encryption", g:"enc", d:"Uses a public/private key pair; supports key exchange and digital signatures."},
+  {s:4, t:"Hashing", d:"Produces a fixed-size digest for integrity checks; it is NOT reversible encryption."},
+  {s:4, t:"Digital signature", d:"Created with a private key and verified with the matching public key; supports integrity and authenticity."},
+  {s:4, t:"Digital certificate", d:"Binds a public key to an identity."},
+  {s:4, t:"Certificate authority (CA)", d:"Trusted entity that issues certificates and helps establish trust in PKI."},
+  {s:4, t:"Data in transit", g:"data", d:"Data moving over a network."},
+  {s:4, t:"Data at rest", g:"data", d:"Data that is stored (e.g., on a disk or database)."},
+
+  // 6. Security operations
+  {s:5, t:"Logs", d:"Records of events; centralized monitoring of them helps detect suspicious patterns."},
+  {s:5, t:"SIEM", d:"Collects and analyzes security events for correlation, alerting, and investigation."},
+  {s:5, t:"IDS", g:"ids", d:"Detects and alerts on suspicious activity.", n:"IDS = alert; IPS = can block."},
+  {s:5, t:"IPS", g:"ids", d:"Can actively block suspicious traffic under configured rules.", n:"IDS = alert; IPS = can block."},
+  {s:5, t:"EDR", d:"Helps investigate activity on computers and servers (endpoints).", n:"EDR = Endpoint Detection and Response."},
+  {s:5, t:"Incident response lifecycle", d:"Prepare → detect & analyze → contain → eradicate → recover → lessons learned."},
+  {s:5, t:"False positive", g:"fp", d:"Benign activity incorrectly flagged as malicious."},
+  {s:5, t:"False negative", g:"fp", d:"Real malicious activity that was missed."},
+  {s:5, t:"Evidence handling", d:"Preserve timestamps, integrity, scope, and chain of custody; obtain authorization before collection."},
+
+  // 7. Risk & governance
+  {s:6, t:"Risk assessment", d:"Identify assets, threats, vulnerabilities, likelihood, and business impact."},
+  {s:6, t:"Risk treatment", d:"Mitigate, avoid, transfer, or accept risk with appropriate approval."},
+  {s:6, t:"Preventive control", g:"ctl", d:"Control that reduces the chance of an incident happening.", n:"Examples: least privilege, patching, secure boot."},
+  {s:6, t:"Detective control", g:"ctl", d:"Control that identifies incidents when they occur.", n:"Example: a SIEM alert."},
+  {s:6, t:"Corrective control", g:"ctl", d:"Control that restores or fixes things after an incident."},
+  {s:6, t:"Policies and awareness", d:"Rules and training that help users understand their responsibilities and respond safely."},
+  {s:6, t:"Ethics and authorization", d:"Security testing requires explicit permission and a defined scope; technical capability ≠ legal authority."},
+  {s:6, t:"Privacy", d:"Collect only necessary information, restrict access, and follow applicable requirements."},
+
+  // 8. Resilience & recovery
+  {s:7, t:"High availability", d:"Designing services to minimize interruption using redundancy, failover, and maintenance planning."},
+  {s:7, t:"Five nines", d:"99.999% availability — roughly 5.26 minutes of downtime per year."},
+  {s:7, t:"RTO", g:"rto", d:"Target maximum time to restore a service.", n:"RTO = Recovery Time Objective."},
+  {s:7, t:"RPO", g:"rto", d:"Maximum tolerable amount of data loss, measured in time.", n:"RPO = Recovery Point Objective."},
+  {s:7, t:"BCP", g:"bcp", d:"Plan that keeps critical business operations functioning during a disruption.", n:"BCP = Business Continuity Plan."},
+  {s:7, t:"DRP", g:"bcp", d:"Plan focused on restoring IT systems and data after a disaster.", n:"DRP = Disaster Recovery Plan."},
+  {s:7, t:"Single point of failure", d:"One component whose failure can stop a whole service; redundancy reduces this risk."},
+  {s:7, t:"Backup testing", d:"Verifying backups can actually be restored — a backup is only useful if it restores."},
+
+  // 9. Careers & ethics
+  {s:8, t:"Security domains", d:"Common areas include network, application, cloud, endpoint, identity, operations, governance, and risk."},
+  {s:8, t:"Security analyst", g:"job", d:"Monitors alerts, investigates events, and supports response."},
+  {s:8, t:"Penetration tester", g:"job", d:"Tests authorized systems to find exploitable weaknesses within agreed rules."},
+  {s:8, t:"Digital forensics", g:"job", d:"Preserves and analyzes digital evidence following legal and organizational requirements."},
+  {s:8, t:"Continuous learning", d:"Keeping up with changing threats, technology, advisories, and defensive practices."},
+  {s:8, t:"Core security principle", d:"Verify claims with evidence; never assume one product or control guarantees protection."}
+];
+
+// Practice test (from the reviewer). a = index of correct option
+const PRACTICE = [
+  {s:0, q:"Which CIA principle prevents unauthorized disclosure?", o:["Availability","Confidentiality","Integrity","Redundancy"], a:1},
+  {s:0, q:"Which example best supports integrity?", o:["File hash verification","Public Wi-Fi","Unpatched server","Guest account"], a:0, n:"Hashes detect whether a file was modified."},
+  {s:0, q:"A weakness that could be exploited is a:", o:["Threat actor","Vulnerability","Backup","Policy"], a:1},
+  {s:1, q:"Which malware can self-propagate across networks?", o:["Worm","Trojan","Adware","Root certificate"], a:0},
+  {s:1, q:"A targeted fraudulent email is:", o:["Spear phishing","Patching","Segmentation","Hashing"], a:0},
+  {s:2, q:"Which service translates domain names to IP addresses?", o:["DHCP","DNS","SSH","SMTP"], a:1},
+  {s:2, q:"Which device routes traffic between networks?", o:["Switch","Hub","Router","Access point only"], a:2},
+  {s:2, q:"Which port is commonly used for HTTPS?", o:["22","53","80","443"], a:3},
+  {s:2, q:"What does DHCP usually provide?", o:["Automatic IP configuration","File encryption","Malware scanning","Digital signatures"], a:0},
+  {s:2, q:"Which tool provides encrypted remote CLI access?", o:["Telnet","SSH","HTTP","FTP"], a:1},
+  {s:3, q:"What is the main purpose of MFA?", o:["Use two passwords","Add independent authentication factors","Remove user accounts","Disable logs"], a:1},
+  {s:3, q:"Which principle minimizes permissions?", o:["Open access","Least privilege","Default allow","Shared accounts"], a:1},
+  {s:4, q:"What is a digital signature commonly used to verify?", o:["Availability","Integrity and authenticity","Network speed","Storage size"], a:1},
+  {s:4, q:"Which statement about hashing is correct?", o:["It is reversible encryption","It generates a digest","It always hides the file","It replaces backups"], a:1},
+  {s:5, q:"What does an IPS do that an IDS may not?", o:["Block suspicious traffic","Assign IP addresses","Issue certificates","Store backups"], a:0},
+  {s:5, q:"What is a false negative?", o:["A benign event flagged","A malicious event missed","A blocked port","An encrypted log"], a:1},
+  {s:6, q:"What should happen before authorized security testing?", o:["Obtain scope and permission","Disable all logging","Publish credentials","Scan any public target"], a:0},
+  {s:6, q:"Which control is detective?", o:["SIEM alert","Least privilege","Secure boot","Patch installation"], a:0},
+  {s:5, q:"What is the first incident response phase?", o:["Recovery","Preparation","Eradication","Lessons learned"], a:1},
+  {s:7, q:"RTO is best described as:", o:["Maximum tolerated data loss","Target time to restore service","Time to encrypt a file","Time between scans"], a:1},
+  {s:7, q:"RPO is best described as:", o:["Tolerable data loss in time","Maximum network bandwidth","Number of backup servers","Time to detect malware"], a:0},
+  {s:7, q:"Which design reduces a single point of failure?", o:["One server","Redundant components","One shared password","No backups"], a:1},
+  {s:0, q:"What does defense in depth mean?", o:["One perfect firewall","Layered security controls","Only employee training","No remote access"], a:1},
+  {s:5, q:"Which response is appropriate to suspicious login alerts?", o:["Ignore them","Investigate and validate evidence","Delete all logs","Disable all accounts permanently"], a:1},
+  {s:8, q:"Which statement best reflects cybersecurity ethics?", o:["Any reachable host may be tested","Authorization and scope are essential","Public data has no privacy concerns","Tools guarantee legality"], a:1}
+];
+
+const MODES = [
+  {id:"def", name:"Definition → Term", desc:"Read the definition, pick the term"},
+  {id:"term", name:"Term → Definition", desc:"Read the term, pick the meaning"},
+  {id:"practice", name:"Practice Test", desc:"The 25 questions from the reviewer"},
+  {id:"mixed", name:"Mixed", desc:"Everything, shuffled together"}
+];
+const LENGTHS = [10, 20, 30, "All"];
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const cleanTerm = t => t.replace(/ \((port)\)$/, "");
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+
+// pick 3 distractors: same group → same section → anywhere
+function distractors(card, field) {
+  const answer = field === "t" ? cleanTerm(card.t) : card.d;
+  const seen = new Set([answer]);
+  const out = [];
+  const tiers = [
+    card.g ? shuffle(CARDS.filter(c => c.g === card.g)) : [],
+    shuffle(CARDS.filter(c => c.s === card.s && (!card.g || c.g !== card.g))),
+    shuffle(CARDS)
+  ];
+  for (const tier of tiers) {
+    for (const c of tier) {
+      if (out.length >= 3) break;
+      // keep port cards with port cards (and vice-versa) so options look comparable
+      if (tier !== tiers[0] && (card.g === "port") !== (c.g === "port")) continue;
+      const v = field === "t" ? cleanTerm(c.t) : c.d;
+      if (!seen.has(v)) { seen.add(v); out.push(v); }
+    }
+  }
+  return out;
+}
+
+function makeCardQuestion(card, dir) {
+  const term = cleanTerm(card.t);
+  const isPort = card.g === "port";
+  let prompt, kicker, answer, wrong;
+  if (dir === "def") {
+    kicker = isPort ? "Which protocol / service…" : "Which term matches this description?";
+    prompt = card.d;
+    answer = term;
+    wrong = distractors(card, "t");
+  } else {
+    kicker = isPort ? "Which statement is true for this protocol?" : "What does this term mean?";
+    prompt = term;
+    answer = card.d;
+    wrong = distractors(card, "d");
+  }
+  const options = shuffle([answer, ...wrong]);
+  const explain = `${term} — ${card.d}` + (card.n ? ` ${card.n}` : "");
+  return { s: card.s, kicker, prompt, options, correct: options.indexOf(answer), explain, answerText: answer, key: "c:" + dir + ":" + card.t };
+}
+
+function makePracticeQuestion(p, i) {
+  const answer = p.o[p.a];
+  const options = shuffle(p.o);
+  return { s: p.s, kicker: `Practice test · Question ${i + 1}`, prompt: p.q, options, correct: options.indexOf(answer),
+           explain: `Answer: ${answer}.` + (p.n ? ` ${p.n}` : ""), answerText: answer, key: "p:" + i };
+}
+
+// ---------- start screen ----------
+let mode = store.get("it0081.mode") || "def";
+let length = store.get("it0081.len") || "20";
+let topics = new Set(SECTIONS.map((_, i) => i));
+
+function renderStart() {
+  $("modes").innerHTML = MODES.map(m =>
+    `<button class="mode" data-mode="${m.id}" aria-pressed="${m.id === mode}"><b>${m.name}</b><span>${m.desc}</span></button>`).join("");
+  $("topics").innerHTML = SECTIONS.map((name, i) =>
+    `<button class="chip" data-topic="${i}" aria-pressed="${topics.has(i)}">${i + 1}. ${name}</button>`).join("");
+  $("lengths").innerHTML = LENGTHS.map(l =>
+    `<button class="chip" data-len="${l}" aria-pressed="${String(l) === String(length)}">${l}</button>`).join("");
+  const n = buildPool().length;
+  $("poolInfo").textContent = n ? `${n} cards available` : "Pick at least one topic";
+  $("startBtn").disabled = n === 0;
+  const best = store.get("it0081.best");
+  $("best").textContent = best ? `Best score so far: ${best}%.` : "";
+}
+
+$("modes").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; mode = b.dataset.mode; store.set("it0081.mode", mode); renderStart(); };
+$("topics").onclick = e => { const b = e.target.closest("[data-topic]"); if (!b) return; const i = +b.dataset.topic; topics.has(i) ? topics.delete(i) : topics.add(i); renderStart(); };
+$("lengths").onclick = e => { const b = e.target.closest("[data-len]"); if (!b) return; length = b.dataset.len; store.set("it0081.len", length); renderStart(); };
+$("allTopics").onclick = () => { topics = new Set(SECTIONS.map((_, i) => i)); renderStart(); };
+$("noTopics").onclick = () => { topics.clear(); renderStart(); };
+
+// pool = list of factories so options get re-shuffled each time
+function buildPool() {
+  const cards = CARDS.filter(c => topics.has(c.s));
+  const prac = PRACTICE.map((p, i) => ({p, i})).filter(x => topics.has(x.p.s));
+  const pool = [];
+  if (mode === "def" || mode === "mixed") cards.forEach(c => pool.push(() => makeCardQuestion(c, "def")));
+  if (mode === "term" || mode === "mixed") cards.forEach(c => pool.push(() => makeCardQuestion(c, "term")));
+  if (mode === "practice" || mode === "mixed") prac.forEach(x => pool.push(() => makePracticeQuestion(x.p, x.i)));
+  return pool;
+}
+
+// ---------- quiz ----------
+let queue = [], idx = 0, score = 0, streak = 0, bestStreak = 0, answered = false, missed = [];
+
+function startSession(factories) {
+  const shuffled = shuffle(factories);
+  const n = length === "All" ? shuffled.length : Math.min(+length, shuffled.length);
+  queue = shuffled.slice(0, n).map(f => ({ make: f, q: f() }));
+  idx = 0; score = 0; streak = 0; bestStreak = 0; missed = [];
+  show("quiz");
+  renderQuestion();
+}
+
+function show(id) {
+  ["start", "quiz", "results"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  window.scrollTo(0, 0);
+}
+
+function renderQuestion() {
+  const q = queue[idx].q;
+  answered = false;
+  $("qNum").textContent = idx + 1;
+  $("qTotal").textContent = queue.length;
+  $("score").textContent = score;
+  $("streak").textContent = streak;
+  $("progress").style.width = (idx / queue.length * 100) + "%";
+  $("qTag").textContent = `${q.s + 1}. ${SECTIONS[q.s]}`;
+  $("qKicker").textContent = q.kicker;
+  $("qPrompt").textContent = q.prompt;
+  $("opts").innerHTML = "";
+  q.options.forEach((text, i) => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.innerHTML = `<span class="key">${"ABCD"[i]}</span><span></span>`;
+    b.lastChild.textContent = text;
+    b.onclick = () => answer(i);
+    $("opts").appendChild(b);
+  });
+  $("feedback").className = "feedback";
+  $("nextBtn").disabled = true;
+  $("nextBtn").textContent = idx === queue.length - 1 ? "See results" : "Next →";
+  const card = $("card"); card.classList.remove("card"); void card.offsetWidth; card.classList.add("card");
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = queue[idx].q;
+  const btns = [...$("opts").children];
+  btns.forEach((b, j) => {
+    b.disabled = true;
+    if (j === q.correct) b.classList.add("correct");
+    else if (j === i) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  const ok = i === q.correct;
+  if (ok) { score++; streak++; bestStreak = Math.max(bestStreak, streak); }
+  else { streak = 0; missed.push(queue[idx]); }
+  $("score").textContent = score;
+  $("streak").textContent = streak;
+  $("feedback").className = "feedback show " + (ok ? "good" : "bad");
+  $("fbTitle").textContent = ok ? pick(["Correct!", "Nice!", "You got it!", "Exactly right!"]) : `Not quite — the answer is “${q.answerText}”.`;
+  $("fbText").textContent = q.explain;
+  $("nextBtn").disabled = false;
+  $("nextBtn").focus();
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function next() {
+  if (!answered) return;
+  if (idx < queue.length - 1) { idx++; renderQuestion(); }
+  else finish();
+}
+
+function finish() {
+  $("progress").style.width = "100%";
+  const total = queue.length;
+  const pct = total ? Math.round(score / total * 100) : 0;
+  const prevBest = +(store.get("it0081.best") || 0);
+  if (pct > prevBest) store.set("it0081.best", pct);
+  $("rPct").textContent = pct + "%";
+  $("rCorrect").textContent = score;
+  $("rWrong").textContent = total - score;
+  $("rStreak").textContent = bestStreak;
+  $("rMsg").textContent =
+    pct === 100 ? "Perfect run — you know this set cold. 🎉" :
+    pct >= 85 ? "Excellent! Just polish the few you missed." :
+    pct >= 70 ? "Good progress. Retry the missed cards to lock them in." :
+    "Keep going — retry the missed cards, then run the session again.";
+  $("missedWrap").classList.toggle("hidden", missed.length === 0);
+  $("retryMissed").classList.toggle("hidden", missed.length === 0);
+  $("missedList").innerHTML = "";
+  missed.forEach(m => {
+    const li = document.createElement("li");
+    li.innerHTML = `<div></div><b></b>`;
+    li.firstChild.textContent = m.q.prompt;
+    li.lastChild.textContent = "→ " + m.q.answerText;
+    $("missedList").appendChild(li);
+  });
+  show("results");
+}
+
+$("nextBtn").onclick = next;
+$("quitBtn").onclick = () => { if (idx === 0 && !answered) { show("start"); renderStart(); return; } queue = queue.slice(0, answered ? idx + 1 : idx); finish(); };
+$("startBtn").onclick = () => startSession(buildPool());
+$("again").onclick = () => { show("start"); renderStart(); };
+$("retryMissed").onclick = () => {
+  const factories = missed.map(m => m.make);
+  const saved = length; length = "All";
+  startSession(factories);
+  length = saved;
+};
+
+document.addEventListener("keydown", e => {
+  if ($("quiz").classList.contains("hidden")) return;
+  const k = e.key.toLowerCase();
+  const map = {"1":0, "2":1, "3":2, "4":3, "a":0, "b":1, "c":2, "d":3};
+  if (k in map && !answered) { e.preventDefault(); answer(map[k]); }
+  else if ((k === "enter" || k === " ") && answered) { e.preventDefault(); next(); }
+});
+
+renderStart();
+</script>
+</body>
+</html>
